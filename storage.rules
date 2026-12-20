@@ -1,0 +1,35 @@
+rules_version = '2';
+
+// Copy these rules into Firebase Console -> Storage -> Rules when enabling Cloud Storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isOwner() {
+      return request.auth != null && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'hungrypig3175@gmail.com') ||
+        firestore.exists(/databases/ai-studio-6f645ec9-f818-43b2-98d0-a2579452012a/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageUpload() {
+      return request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+
+    // Public read for product and banner images; write/delete strictly for authenticated owner.
+    match /products/{productId}/{fileName} {
+      allow read: if true;
+      allow write: if isOwner() && isValidImageUpload();
+      allow delete: if isOwner();
+    }
+
+    match /banners/{fileName} {
+      allow read: if true;
+      allow write: if isOwner() && isValidImageUpload();
+      allow delete: if isOwner();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

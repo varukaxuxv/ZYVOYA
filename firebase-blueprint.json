@@ -1,0 +1,311 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Public storefront product catalog item. Contains zero supplier cost or internal profit fields.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "shortDescription": { "type": "string", "minLength": 4, "maxLength": 280 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2400 },
+        "priceInr": { "type": "number" },
+        "compareAtPriceInr": { "type": "number" },
+        "isNewArrival": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "inStock": { "type": "boolean" },
+        "stockQuantity": { "type": "number" },
+        "images": { "type": "array" },
+        "features": { "type": "array" },
+        "variants": { "type": "array" },
+        "ratingAvg": { "type": "number" },
+        "ratingCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "name",
+        "category",
+        "shortDescription",
+        "description",
+        "priceInr",
+        "compareAtPriceInr",
+        "isNewArrival",
+        "isBestSeller",
+        "active",
+        "inStock",
+        "stockQuantity",
+        "images",
+        "features",
+        "ratingAvg",
+        "ratingCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductCost": {
+      "title": "ProductCost",
+      "description": "Private owner-only supplier cost and profit calculation inputs. Never exposed publicly.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "maxLength": 100 },
+        "supplierUrl": { "type": "string", "maxLength": 500 },
+        "supplierCostInr": { "type": "number" },
+        "shippingCostInr": { "type": "number" },
+        "otherCostInr": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "productId",
+        "supplierName",
+        "supplierUrl",
+        "supplierCostInr",
+        "shippingCostInr",
+        "otherCostInr",
+        "notes",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Private customer order record containing delivery PII. Readable only by authorized store admins.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "pattern": "^ZYV-[0-9]{4}-[A-Z0-9]{6}$", "maxLength": 20 },
+        "trackingLookupKey": { "type": "string", "pattern": "^ZYV-[0-9]{4}-[A-Z0-9]{6}_[6-9][0-9]{9}$", "maxLength": 32 },
+        "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "primaryProductId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "mobile": { "type": "string", "pattern": "^[6-9][0-9]{9}$", "maxLength": 10 },
+        "email": { "type": "string", "maxLength": 140 },
+        "addressLine": { "type": "string", "minLength": 5, "maxLength": 220 },
+        "locality": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pinCode": { "type": "string", "pattern": "^[1-9][0-9]{5}$", "maxLength": 6 },
+        "deliveryInstructions": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "itemSummary": { "type": "string", "minLength": 2, "maxLength": 280 },
+        "totalQuantity": { "type": "number" },
+        "subtotalInr": { "type": "number" },
+        "shippingInr": { "type": "number" },
+        "totalInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "manual_confirmation", "online"] },
+        "paymentMethodLabel": { "type": "string", "maxLength": 80 },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "COD Pending Collection", "Refunded"] },
+        "status": { "type": "string", "enum": ["Pending Confirmation", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered", "Cancelled"] },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "trackingId": { "type": "string", "maxLength": 80 },
+        "supplierOrderRef": { "type": "string", "maxLength": 80 },
+        "adminNotes": { "type": "string", "maxLength": 500 },
+        "termsAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "trackingLookupKey",
+        "idempotencyKey",
+        "primaryProductId",
+        "customerName",
+        "mobile",
+        "email",
+        "addressLine",
+        "locality",
+        "city",
+        "state",
+        "pinCode",
+        "deliveryInstructions",
+        "items",
+        "itemSummary",
+        "totalQuantity",
+        "subtotalInr",
+        "shippingInr",
+        "totalInr",
+        "paymentMethod",
+        "paymentMethodLabel",
+        "paymentStatus",
+        "status",
+        "courierName",
+        "trackingId",
+        "supplierOrderRef",
+        "adminNotes",
+        "termsAccepted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Public exact-key lookup document for tracking order status without exposing full street address, email, or phone lists.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "pattern": "^ZYV-[0-9]{4}-[A-Z0-9]{6}$", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Pending Confirmation", "Confirmed", "Processing", "Shipped", "Out for Delivery", "Delivered", "Cancelled"] },
+        "paymentMethodLabel": { "type": "string", "maxLength": 80 },
+        "paymentStatus": { "type": "string", "enum": ["Pending", "Paid", "COD Pending Collection", "Refunded"] },
+        "itemSummary": { "type": "string", "minLength": 2, "maxLength": 280 },
+        "totalQuantity": { "type": "number" },
+        "totalInr": { "type": "number" },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "courierName": { "type": "string", "maxLength": 80 },
+        "trackingId": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "status",
+        "paymentMethodLabel",
+        "paymentStatus",
+        "itemSummary",
+        "totalQuantity",
+        "totalInr",
+        "city",
+        "state",
+        "courierName",
+        "trackingId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer product review awaiting owner moderation before public display.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "approved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "authorName", "rating", "comment", "approved", "createdAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer support inquiry submitted from Contact Us page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "contact": { "type": "string", "minLength": 5, "maxLength": 140 },
+        "orderId": { "type": "string", "maxLength": 30 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "contact", "orderId", "message", "status", "createdAt"]
+    },
+    "PublicStoreSettings": {
+      "title": "PublicStoreSettings",
+      "description": "Publicly readable storefront fulfilment and integration configuration flags.",
+      "type": "object",
+      "properties": {
+        "codEnabled": { "type": "boolean" },
+        "codNotice": { "type": "string", "maxLength": 240 },
+        "onlinePaymentEnabled": { "type": "boolean" },
+        "onlinePaymentProvider": { "type": "string", "maxLength": 60 },
+        "manualConfirmationEnabled": { "type": "boolean" },
+        "shippingChargeInr": { "type": "number" },
+        "freeShippingThresholdInr": { "type": "number" },
+        "whatsappNumber": { "type": "string", "maxLength": 20 },
+        "supportEmail": { "type": "string", "maxLength": 120 },
+        "instagramHandle": { "type": "string", "maxLength": 80 },
+        "analyticsGaId": { "type": "string", "maxLength": 40 },
+        "metaPixelId": { "type": "string", "maxLength": 40 },
+        "announcementText": { "type": "string", "maxLength": 160 },
+        "heroEyebrow": { "type": "string", "maxLength": 80 },
+        "heroHeading": { "type": "string", "maxLength": 120 },
+        "heroSubheading": { "type": "string", "maxLength": 280 },
+        "heroCtaLabel": { "type": "string", "maxLength": 40 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "categories": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "codEnabled",
+        "codNotice",
+        "onlinePaymentEnabled",
+        "onlinePaymentProvider",
+        "manualConfirmationEnabled",
+        "shippingChargeInr",
+        "freeShippingThresholdInr",
+        "whatsappNumber",
+        "supportEmail",
+        "instagramHandle",
+        "analyticsGaId",
+        "metaPixelId",
+        "updatedAt"
+      ]
+    },
+    "PrivateStoreSettings": {
+      "title": "PrivateStoreSettings",
+      "description": "Owner-only supplier workflow and shipping notes. Never contains API secrets.",
+      "type": "object",
+      "properties": {
+        "primarySupplier": { "type": "string", "maxLength": 80 },
+        "manualFulfilmentChecklist": { "type": "string", "maxLength": 1000 },
+        "shippingPartnerName": { "type": "string", "maxLength": 100 },
+        "codArrangementConfirmed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["primarySupplier", "manualFulfilmentChecklist", "shippingPartnerName", "codArrangementConfirmed", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized store administrator document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public active products catalog; full read/write for admins."
+    },
+    "/product_costs/{productId}": {
+      "schema": { "$ref": "#/entities/ProductCost" },
+      "description": "Owner-only supplier cost and profit fields isolated from public catalog."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private customer orders with delivery PII. Create validated for shoppers; read/update strictly admin."
+    },
+    "/order_tracking/{lookupKey}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Exact-key public tracking lookup ({orderId}_{mobile}) with list strictly disabled."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews; only approved reviews are publicly readable."
+    },
+    "/contact_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Customer support inquiries; write-only for public, read/update for admins."
+    },
+    "/store_settings/public": {
+      "schema": { "$ref": "#/entities/PublicStoreSettings" },
+      "description": "Public storefront payment availability flags, shipping thresholds, and support links."
+    },
+    "/store_settings/private": {
+      "schema": { "$ref": "#/entities/PrivateStoreSettings" },
+      "description": "Owner-only fulfilment notes and supplier workflow settings."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role allowlist managed exclusively by existing admins."
+    }
+  }
+}

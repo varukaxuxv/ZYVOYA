@@ -1,0 +1,424 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'hungrypig3175@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderId(id) {
+      return id is string && id.size() <= 20 && id.matches('^ZYV-[0-9]{4}-[A-Z0-9]{6}$');
+    }
+
+    function isValidTrackingKey(key) {
+      return key is string && key.size() <= 32 && key.matches('^ZYV-[0-9]{4}-[A-Z0-9]{6}_[6-9][0-9]{9}$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSafeUrl(url) {
+      return url is string && url.size() <= 500 && (
+        url == '' || url.matches('^https://.+') || url.matches('^http://.+') || url.matches('^/src/assets/images/.+')
+      );
+    }
+
+    function isValidImageList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && isValidSafeUrl(arr[0])));
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 200));
+    }
+
+    function isValidOrderItems(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 10 && arr[0] is map;
+    }
+
+    function isValidVariants(arr) {
+      return arr is list && arr.size() <= 12 && (
+        arr.size() == 0 || (
+          arr[0] is map &&
+          arr[0].keys().hasAll(['id', 'name', 'value', 'priceInr', 'stockQuantity', 'inStock']) &&
+          arr[0].keys().hasOnly(['id', 'name', 'value', 'priceInr', 'stockQuantity', 'inStock']) &&
+          isValidId(arr[0].id) &&
+          isValidString(arr[0].name, 1, 40) &&
+          isValidString(arr[0].value, 1, 60) &&
+          arr[0].priceInr is number && arr[0].priceInr >= 0 && arr[0].priceInr <= 500000 &&
+          arr[0].stockQuantity is number && arr[0].stockQuantity >= 0 && arr[0].stockQuantity <= 100000 &&
+          arr[0].inStock is bool
+        )
+      );
+    }
+
+    function isValidCategories(arr) {
+      return arr is list && arr.size() <= 20 && (
+        arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 60)
+      );
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'slug', 'name', 'category', 'shortDescription', 'description',
+          'priceInr', 'compareAtPriceInr', 'isNewArrival', 'isBestSeller',
+          'active', 'inStock', 'stockQuantity', 'images', 'features',
+          'ratingAvg', 'ratingCount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slug', 'name', 'category', 'shortDescription', 'description',
+          'priceInr', 'compareAtPriceInr', 'isNewArrival', 'isBestSeller',
+          'active', 'inStock', 'stockQuantity', 'images', 'features', 'variants',
+          'ratingAvg', 'ratingCount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.slug, 2, 80) && data.slug.matches('^[a-z0-9\\-]+$') &&
+        isValidString(data.name, 2, 140) &&
+        isValidString(data.category, 2, 60) &&
+        isValidString(data.shortDescription, 4, 280) &&
+        isValidString(data.description, 10, 2400) &&
+        data.priceInr is number && data.priceInr >= 0 && data.priceInr <= 500000 &&
+        data.compareAtPriceInr is number && data.compareAtPriceInr >= 0 && data.compareAtPriceInr <= 500000 &&
+        data.isNewArrival is bool &&
+        data.isBestSeller is bool &&
+        data.active is bool &&
+        data.inStock is bool &&
+        data.stockQuantity is number && data.stockQuantity >= 0 && data.stockQuantity <= 100000 &&
+        isValidImageList(data.images, 6) &&
+        isValidStringList(data.features, 12) &&
+        (!('variants' in data) || isValidVariants(data.variants)) &&
+        data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5 &&
+        data.ratingCount is number && data.ratingCount >= 0 && data.ratingCount <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductCost(data) {
+      return data.keys().hasAll([
+          'productId', 'supplierName', 'supplierUrl',
+          'supplierCostInr', 'shippingCostInr', 'otherCostInr',
+          'notes', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'productId', 'supplierName', 'supplierUrl',
+          'supplierCostInr', 'shippingCostInr', 'otherCostInr',
+          'notes', 'updatedAt'
+        ]) &&
+        isValidId(data.productId) &&
+        isValidString(data.supplierName, 0, 100) &&
+        isValidSafeUrl(data.supplierUrl) &&
+        data.supplierCostInr is number && data.supplierCostInr >= 0 && data.supplierCostInr <= 500000 &&
+        data.shippingCostInr is number && data.shippingCostInr >= 0 && data.shippingCostInr <= 50000 &&
+        data.otherCostInr is number && data.otherCostInr >= 0 && data.otherCostInr <= 50000 &&
+        isValidString(data.notes, 0, 500) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCore(data) {
+      return data.keys().hasAll([
+          'orderId', 'trackingLookupKey', 'idempotencyKey', 'primaryProductId',
+          'customerName', 'mobile', 'email', 'addressLine', 'locality',
+          'city', 'state', 'pinCode', 'deliveryInstructions', 'items',
+          'itemSummary', 'totalQuantity', 'subtotalInr', 'shippingInr', 'totalInr',
+          'paymentMethod', 'paymentMethodLabel', 'paymentStatus', 'status',
+          'courierName', 'trackingId', 'supplierOrderRef', 'adminNotes',
+          'termsAccepted', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'trackingLookupKey', 'idempotencyKey', 'primaryProductId',
+          'customerName', 'mobile', 'email', 'addressLine', 'locality',
+          'city', 'state', 'pinCode', 'deliveryInstructions', 'items',
+          'itemSummary', 'totalQuantity', 'subtotalInr', 'shippingInr', 'totalInr',
+          'paymentMethod', 'paymentMethodLabel', 'paymentStatus', 'status',
+          'courierName', 'trackingId', 'supplierOrderRef', 'adminNotes',
+          'termsAccepted', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrderId(data.orderId) &&
+        isValidTrackingKey(data.trackingLookupKey) &&
+        data.trackingLookupKey == data.orderId + '_' + data.mobile &&
+        isValidString(data.idempotencyKey, 8, 80) && data.idempotencyKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidId(data.primaryProductId) &&
+        isValidString(data.customerName, 2, 100) &&
+        isValidString(data.mobile, 10, 10) && data.mobile.matches('^[6-9][0-9]{9}$') &&
+        isValidString(data.email, 0, 140) &&
+        isValidString(data.addressLine, 5, 220) &&
+        isValidString(data.locality, 2, 120) &&
+        isValidString(data.city, 2, 80) &&
+        isValidString(data.state, 2, 80) &&
+        isValidString(data.pinCode, 6, 6) && data.pinCode.matches('^[1-9][0-9]{5}$') &&
+        isValidString(data.deliveryInstructions, 0, 300) &&
+        isValidOrderItems(data.items) &&
+        isValidString(data.itemSummary, 2, 280) &&
+        data.totalQuantity is number && data.totalQuantity >= 1 && data.totalQuantity <= 50 &&
+        data.subtotalInr is number && data.subtotalInr > 0 && data.subtotalInr <= 500000 &&
+        data.shippingInr is number && data.shippingInr >= 0 && data.shippingInr <= 5000 &&
+        data.totalInr is number && data.totalInr == data.subtotalInr + data.shippingInr &&
+        data.paymentMethod in ['cod', 'manual_confirmation', 'online'] &&
+        isValidString(data.paymentMethodLabel, 2, 80) &&
+        data.paymentStatus in ['Pending', 'Paid', 'COD Pending Collection', 'Refunded'] &&
+        data.status in ['Pending Confirmation', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'] &&
+        isValidString(data.courierName, 0, 80) &&
+        isValidString(data.trackingId, 0, 80) &&
+        isValidString(data.supplierOrderRef, 0, 80) &&
+        isValidString(data.adminNotes, 0, 500) &&
+        data.termsAccepted == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrackingCore(data) {
+      return data.keys().hasAll([
+          'orderId', 'status', 'paymentMethodLabel', 'paymentStatus',
+          'itemSummary', 'totalQuantity', 'totalInr', 'city', 'state',
+          'courierName', 'trackingId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderId', 'status', 'paymentMethodLabel', 'paymentStatus',
+          'itemSummary', 'totalQuantity', 'totalInr', 'city', 'state',
+          'courierName', 'trackingId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOrderId(data.orderId) &&
+        data.status in ['Pending Confirmation', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'] &&
+        isValidString(data.paymentMethodLabel, 2, 80) &&
+        data.paymentStatus in ['Pending', 'Paid', 'COD Pending Collection', 'Refunded'] &&
+        isValidString(data.itemSummary, 2, 280) &&
+        data.totalQuantity is number && data.totalQuantity >= 1 && data.totalQuantity <= 50 &&
+        data.totalInr is number && data.totalInr > 0 && data.totalInr <= 505000 &&
+        isValidString(data.city, 2, 80) &&
+        isValidString(data.state, 2, 80) &&
+        isValidString(data.courierName, 0, 80) &&
+        isValidString(data.trackingId, 0, 80) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['productId', 'authorName', 'rating', 'comment', 'approved', 'createdAt']) &&
+        data.keys().hasOnly(['productId', 'authorName', 'rating', 'comment', 'approved', 'createdAt']) &&
+        isValidId(data.productId) &&
+        isValidString(data.authorName, 2, 80) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        isValidString(data.comment, 5, 600) &&
+        data.approved is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'contact', 'orderId', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'contact', 'orderId', 'message', 'status', 'createdAt']) &&
+        isValidString(data.name, 2, 100) &&
+        isValidString(data.contact, 5, 140) &&
+        isValidString(data.orderId, 0, 30) &&
+        isValidString(data.message, 10, 1000) &&
+        data.status in ['Open', 'Resolved'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicSettings(data) {
+      return data.keys().hasAll([
+          'codEnabled', 'codNotice', 'onlinePaymentEnabled', 'onlinePaymentProvider',
+          'manualConfirmationEnabled', 'shippingChargeInr', 'freeShippingThresholdInr',
+          'whatsappNumber', 'supportEmail', 'instagramHandle',
+          'analyticsGaId', 'metaPixelId', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'codEnabled', 'codNotice', 'onlinePaymentEnabled', 'onlinePaymentProvider',
+          'manualConfirmationEnabled', 'shippingChargeInr', 'freeShippingThresholdInr',
+          'whatsappNumber', 'supportEmail', 'instagramHandle',
+          'analyticsGaId', 'metaPixelId',
+          'announcementText', 'heroEyebrow', 'heroHeading', 'heroSubheading',
+          'heroCtaLabel', 'heroImageUrl', 'categories',
+          'updatedAt'
+        ]) &&
+        data.codEnabled is bool &&
+        isValidString(data.codNotice, 0, 240) &&
+        data.onlinePaymentEnabled is bool &&
+        isValidString(data.onlinePaymentProvider, 0, 60) &&
+        data.manualConfirmationEnabled is bool &&
+        data.shippingChargeInr is number && data.shippingChargeInr >= 0 && data.shippingChargeInr <= 5000 &&
+        data.freeShippingThresholdInr is number && data.freeShippingThresholdInr >= 0 && data.freeShippingThresholdInr <= 100000 &&
+        isValidString(data.whatsappNumber, 0, 20) &&
+        isValidString(data.supportEmail, 0, 120) &&
+        isValidString(data.instagramHandle, 0, 80) &&
+        isValidString(data.analyticsGaId, 0, 40) &&
+        isValidString(data.metaPixelId, 0, 40) &&
+        (!('announcementText' in data) || isValidString(data.announcementText, 0, 160)) &&
+        (!('heroEyebrow' in data) || isValidString(data.heroEyebrow, 0, 80)) &&
+        (!('heroHeading' in data) || isValidString(data.heroHeading, 0, 120)) &&
+        (!('heroSubheading' in data) || isValidString(data.heroSubheading, 0, 280)) &&
+        (!('heroCtaLabel' in data) || isValidString(data.heroCtaLabel, 0, 40)) &&
+        (!('heroImageUrl' in data) || isValidSafeUrl(data.heroImageUrl)) &&
+        (!('categories' in data) || isValidCategories(data.categories)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateSettings(data) {
+      return data.keys().hasAll([
+          'primarySupplier', 'manualFulfilmentChecklist',
+          'shippingPartnerName', 'codArrangementConfirmed', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'primarySupplier', 'manualFulfilmentChecklist',
+          'shippingPartnerName', 'codArrangementConfirmed', 'updatedAt'
+        ]) &&
+        isValidString(data.primarySupplier, 0, 80) &&
+        isValidString(data.manualFulfilmentChecklist, 0, 1000) &&
+        isValidString(data.shippingPartnerName, 0, 100) &&
+        data.codArrangementConfirmed is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    // 1. Public Storefront Catalog (zero supplier cost or profit data)
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (existing().active == true || isAdmin());
+      allow list: if isAdmin() || existing().active == true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'category', 'shortDescription', 'description',
+          'priceInr', 'compareAtPriceInr', 'isNewArrival', 'isBestSeller',
+          'active', 'inStock', 'stockQuantity', 'images', 'features', 'variants',
+          'ratingAvg', 'ratingCount', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 2. Private Supplier Costs & Profit Inputs (strictly admin only)
+    match /product_costs/{productId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(productId) && isValidProductCost(incoming()) &&
+        incoming().productId == productId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 3. Private Customer Orders with PII (validated public create; admin-only read/update)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidOrderId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidOrderId(orderId) &&
+        isValidOrderCore(incoming()) &&
+        incoming().orderId == orderId &&
+        incoming().status == 'Pending Confirmation' &&
+        incoming().paymentStatus == 'Pending' &&
+        incoming().courierName == '' &&
+        incoming().trackingId == '' &&
+        incoming().supplierOrderRef == '' &&
+        incoming().adminNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/order_tracking/$(incoming().trackingLookupKey)) &&
+        getAfter(/databases/$(database)/documents/order_tracking/$(incoming().trackingLookupKey)).data.orderId == orderId;
+      allow update: if isAdmin() &&
+        isValidOrderId(orderId) &&
+        isValidOrderCore(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().trackingLookupKey == existing().trackingLookupKey &&
+        incoming().idempotencyKey == existing().idempotencyKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'courierName', 'trackingId',
+          'supplierOrderRef', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 4. Exact-Key Public Order Tracking (NO list, NO street address/email/phone)
+    match /order_tracking/{lookupKey} {
+      allow get: if isValidTrackingKey(lookupKey);
+      allow list: if false;
+      allow create: if isValidTrackingKey(lookupKey) &&
+        isValidTrackingCore(incoming()) &&
+        lookupKey.matches('^' + incoming().orderId + '_[6-9][0-9]{9}$') &&
+        incoming().status == 'Pending Confirmation' &&
+        incoming().paymentStatus == 'Pending' &&
+        incoming().courierName == '' &&
+        incoming().trackingId == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.trackingLookupKey == lookupKey &&
+        getAfter(/databases/$(database)/documents/orders/$(incoming().orderId)).data.totalInr == incoming().totalInr;
+      allow update: if isAdmin() &&
+        isValidTrackingKey(lookupKey) &&
+        isValidTrackingCore(incoming()) &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'courierName', 'trackingId', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 5. Moderated Customer Reviews
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (existing().approved == true || isAdmin());
+      allow list: if isAdmin() || existing().approved == true;
+      allow create: if isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().approved == false && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['approved', 'comment', 'rating']);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    // 6. Contact Us Inquiries (public submit, admin-only read)
+    match /contact_messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().status == 'Open' && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(messageId) && isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    // 7. Storefront Public Settings & Owner-Only Private Settings
+    match /store_settings/public {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin() && isValidPublicSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /store_settings/private {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && isValidPrivateSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 8. Admin Allowlist
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+  }
+}

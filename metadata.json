@@ -1,0 +1,6 @@
+{
+  "name": "ZYVORA",
+  "description": "Discover More. Live Better. Affordable, useful, innovative everyday essentials for Indian homes — featuring NIBBLER Rechargeable Fabric Lint Remover.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
